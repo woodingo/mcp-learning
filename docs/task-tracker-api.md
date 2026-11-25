@@ -64,7 +64,18 @@
 | `status` | boolean | Статус участника |
 | `departments` | number | ID департамента (36 — наш) |
 
-Фильтрация по `active === 1` на клиенте. Возвращает массив `{ id, fullNameRu }`.
+Поле `fullNameRu` из ответа API убрано — вместо него приходят `firstNameRu`, `lastNameRu`, `middleNameRu` и `login`. Фронтенд использует пагинированный вариант (`?page=1&pageSize=25&sort=name&direction=asc&status=true&departments[]=36`) с конвертом `{ items, page, pageSize, total }`; старый маршрут без пагинации возвращает обычный массив.
+
+Фильтрация по `active === 1` на клиенте. Tool возвращает массив:
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `id` | number | ID участника |
+| `login` | string | Логин |
+| `fullNameRu` | string | `firstNameRu + " " + lastNameRu` |
+| `firstNameRu` | string | Имя |
+| `lastNameRu` | string | Фамилия |
+| `middleNameRu` | string | Отчество |
 
 ## Эндпоинт: создание задачи
 

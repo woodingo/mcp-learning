@@ -4,13 +4,21 @@ import { registerResourceWithTool } from "../resource-tool-factory.js";
 
 interface TeamMember {
   id: number;
-  fullNameRu: string;
+  login?: string;
+  firstNameRu?: string;
+  lastNameRu?: string;
+  middleNameRu?: string;
+  fullNameRu?: string;
   active: number;
 }
 
 interface TeamMemberOutput {
   id: number;
+  login?: string;
   fullNameRu: string;
+  firstNameRu?: string;
+  lastNameRu?: string;
+  middleNameRu?: string;
 }
 
 export async function fetchTeamMembers(
@@ -18,17 +26,23 @@ export async function fetchTeamMembers(
 ): Promise<TeamMemberOutput[]> {
   const response = (await client.get(
     "/api/v1/user/roles?status=true&departments=36",
-  )) as TeamMember[] | { data?: TeamMember[] };
+  )) as TeamMember[] | { items?: TeamMember[]; data?: TeamMember[] };
 
   const members: TeamMember[] = Array.isArray(response)
     ? response
-    : response?.data ?? [];
+    : response?.items ?? response?.data ?? [];
 
   const active = members.filter((m) => m.active === 1);
 
   return active.map((m) => ({
     id: m.id,
-    fullNameRu: m.fullNameRu,
+    login: m.login,
+    fullNameRu:
+      m.fullNameRu ??
+      [m.firstNameRu, m.lastNameRu].filter(Boolean).join(" "),
+    firstNameRu: m.firstNameRu,
+    lastNameRu: m.lastNameRu,
+    middleNameRu: m.middleNameRu,
   }));
 }
 

@@ -1,0 +1,24 @@
+[     517ms] [WARNING] Deprecation warning: use moment.updateLocale(localeName, config) to change an existing locale. moment.defineLocale(localeName, config) should only be used for creating a new locale See http://momentjs.com/guides/#/warnings/define-locale/ for more info.
+Error
+    at E (http://track.nordclan/index.735e71383892c2b967e2.js:2:683209)
+    at Sn (http://track.nordclan/index.735e71383892c2b967e2.js:2:705556)
+    at o.kn [as locale] (http://track.nordclan/index.735e71383892c2b967e2.js:2:705357)
+    at _t (http://track.nordclan/index.836c8f99b3322ae74126.js:1:23090)
+    at 8047 (http://track.nordclan/index.836c8f99b3322ae74126.js:1:23133)
+    at r (http://track.nordclan/index.de0f83ca3baab1fdadf2.js:1:1953)
+    at http://track.nordclan/index.de0f83ca3baab1fdadf2.js:1:78 @ http://track.nordclan/index.735e71383892c2b967e2.js:2
+[     588ms] [WARNING] Deprecation warning: value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.
+Arguments: 
+[0] _isAMomentObject: true, _isUTC: false, _useUTC: false, _l: undefined, _i: 2023-1-1, _f: undefined, _strict: undefined, _locale: [object Object]
+Error
+    at o.createFromInputFallback (http://track.nordclan/index.735e71383892c2b967e2.js:2:683055)
+    at Vn (http://track.nordclan/index.735e71383892c2b967e2.js:2:709808)
+    at or (http://track.nordclan/index.735e71383892c2b967e2.js:2:713796)
+    at rr (http://track.nordclan/index.735e71383892c2b967e2.js:2:713663)
+    at nr (http://track.nordclan/index.735e71383892c2b967e2.js:2:713382)
+    at ir (http://track.nordclan/index.735e71383892c2b967e2.js:2:714152)
+    at sr (http://track.nordclan/index.735e71383892c2b967e2.js:2:714186)
+    at o (http://track.nordclan/index.735e71383892c2b967e2.js:2:679902)
+    at r4 (http://track.nordclan/index.836c8f99b3322ae74126.js:1:1322502)
+    at a4 (http://track.nordclan/index.836c8f99b3322ae74126.js:1:1322581) @ http://track.nordclan/index.735e71383892c2b967e2.js:2
+[     621ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://track.nordclan/api/v1/user/me:1

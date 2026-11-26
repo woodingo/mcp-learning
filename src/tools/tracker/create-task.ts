@@ -1,7 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { ApiClient } from "../../client/api-client.js";
-import { toTaskOutput, type RawTask } from "../../resources/tracker/task-dto.js";
+import {
+  fetchFullTaskOutput,
+  toTaskOutput,
+  type RawTask,
+} from "../../resources/tracker/task-dto.js";
 
 export function registerCreateTaskTool(
   server: McpServer,
@@ -14,7 +18,7 @@ export function registerCreateTaskTool(
       name: z
         .string()
         .describe(
-          'Название задачи. Для фронта: "Front. {...}", для бека: "Back. {...}"',
+          'Название задачи. Для dev-задач приняты префиксы "Front. {...}" / "Back. {...}"',
         ),
       description: z
         .string()
@@ -58,7 +62,11 @@ export function registerCreateTaskTool(
 
       const result = await client.post(`/api/v1/project/${projectId}/task`, body);
       const raw = (Array.isArray(result) ? result[0] : result) as RawTask;
-      const output = toTaskOutput(raw);
+      // Ответ POST не содержит вложенных performer/author/project —
+      // дочитываем задачу, чтобы вернуть полный снимок с именами.
+      const output = raw?.id
+        ? await fetchFullTaskOutput(client, projectId, raw.id, raw)
+        : toTaskOutput(raw, projectId);
       return {
         content: [
           {

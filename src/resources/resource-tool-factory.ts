@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { z } from "zod";
 import { ApiClient } from "../client/api-client.js";
 
 const AUTH_HINT =
@@ -19,7 +20,12 @@ export function registerResourceWithTool(
     uri: string;
     toolName?: string;
     toolDescription?: string;
-    fetcher: (client: ApiClient) => Promise<unknown>;
+    /** Zod-схема параметров tool. По умолчанию — без параметров. */
+    toolSchema?: z.ZodRawShape;
+    fetcher: (
+      client: ApiClient,
+      args: Record<string, unknown>,
+    ) => Promise<unknown>;
   },
 ): void {
   const toolName = opts.toolName ?? deriveToolName(opts.uri);
@@ -28,7 +34,7 @@ export function registerResourceWithTool(
 
   server.resource(opts.name, opts.uri, async (_uri, _extra) => {
     try {
-      const data = await opts.fetcher(client);
+      const data = await opts.fetcher(client, {});
       return {
         contents: [
           {
@@ -51,26 +57,31 @@ export function registerResourceWithTool(
     }
   });
 
-  server.tool(toolName, toolDescription, {}, async () => {
-    try {
-      const data = await opts.fetcher(client);
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: JSON.stringify(data, null, 2),
-          },
-        ],
-      };
-    } catch {
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: AUTH_HINT,
-          },
-        ],
-      };
-    }
-  });
+  server.tool(
+    toolName,
+    toolDescription,
+    opts.toolSchema ?? {},
+    async (args: Record<string, unknown>) => {
+      try {
+        const data = await opts.fetcher(client, args ?? {});
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: JSON.stringify(data, null, 2),
+            },
+          ],
+        };
+      } catch {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: AUTH_HINT,
+            },
+          ],
+        };
+      }
+    },
+  );
 }

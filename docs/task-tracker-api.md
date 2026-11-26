@@ -24,13 +24,13 @@
 | Tool | Источник | Метод | Путь | Описание |
 |------|----------|-------|------|----------|
 | `tracker_get_tasks_my` | resource factory | GET | `/api/v1/task?isOnlyMine=true` | Мои задачи по колонкам доски |
-| `tracker_get_projects` | resource factory | GET | `/api/v1/project-all` | Список всех проектов |
-| `tracker_get_team_members` | resource factory | GET | `/api/v1/user/roles?status=true&departments=36` | Участники команды (активные) |
-| `tracker_create_task` | standalone tool | POST | `/api/v1/project/{projectId}/task` | Создание задачи |
+| `tracker_get_projects` | resource factory | GET | `/api/v1/project-all` | Список всех проектов (tool принимает опциональный фильтр `query` по названию) |
+| `tracker_get_team_members` | resource factory | GET | `/api/v1/user/roles?status=true&departments=36` | Участники команды (активные; tool принимает опциональный фильтр `query` по ФИО/логину) |
+| `tracker_create_task` | standalone tool | POST | `/api/v1/project/{projectId}/task` | Создание задачи (возвращает полный снимок с именами) |
 | `tracker_get_current_user` | standalone tool | GET | `/api/v1/user/me` | Информация о текущем залогиненном пользователе |
-| `tracker_get_task` | standalone tool | GET | `/api/v1/project/{projectId}/task/{taskId}` | Детальная информация о задаче |
+| `tracker_get_task` | standalone tool | GET | `/api/v1/project/{projectId}/task/{taskId}` | Детальная информация о задаче (projectId обязателен — в API нет получения по одному taskId) |
 | `tracker_get_timesheets_my` | standalone tool | GET | `/api/v1/timesheet` | Отчёты по времени за период |
-| `tracker_transfer_task` | standalone tool | PUT | `/api/v1/project/{projectId}/task/{taskId}` | Перевод задачи в новый статус / смена исполнителя |
+| `tracker_transfer_task` | standalone tool | PUT | `/api/v1/project/{projectId}/task/{taskId}` | Перевод задачи в новый статус / смена исполнителя (возвращает полный снимок) |
 | `tracker_log_time` | standalone tool | POST | `/api/v1/timesheet` | Списание времени на задачу |
 | `get_current_time` | standalone tool | — | — | Текущая дата и время сервера |
 
@@ -53,7 +53,7 @@
 
 **GET** `/api/v1/project-all`
 
-Без параметров. Возвращает массив `{ id, name }`.
+Без параметров. Возвращает массив `{ id, name }`. Фильтрация по подстроке названия (`query`) выполняется на стороне tool.
 
 ## Эндпоинт: участники команды
 
@@ -102,7 +102,9 @@ Request body:
 | `deadline` | null | Дедлайн |
 | `parentId` | number | ID родительской задачи (необязательно) |
 
-Возвращает DTO задачи ( taskId, name, type, status, priority, performer, author, project, parentId, url, createdAt).
+Возвращает DTO задачи (полный снимок, см. «Эндпоинт: детали задачи»).
+
+**Важно:** ответ POST (как и PUT) не содержит вложенных объектов `performer`/`author`/`project` — только id. Поэтому tool дочитывает созданную задачу через GET и возвращает полный снимок с именами и id (`performerId`, `projectId`, `statusId`, `typeId`, `prioritiesId`). Если дочитывание не удалось — возвращается снимок по данным ответа POST (fallback).
 
 ## Эндпоинт: текущий пользователь
 
@@ -137,7 +139,9 @@ Request body:
 | `projectId` | number | ID проекта (path parameter) |
 | `taskId` | number | ID задачи (path parameter) |
 
-Возвращает полный DTO задачи с полями: id, name, type, status, description, priority, performer, author, project, parentId, url, createdAt.
+Возвращает полный DTO задачи с полями: id, name, type, status, description, priority, performer, performerId, author, project, projectId, statusId, typeId, prioritiesId, parentId, url, createdAt.
+
+Эндпоинт единственный для чтения задачи по id: глобального `GET /task/{taskId}` в API нет (путь `/tasks` поддерживает только PUT), поэтому `projectId` обязателен.
 
 ## Эндпоинт: timesheets
 
@@ -165,10 +169,12 @@ Request body:
 | Поле | Тип | Описание |
 |------|-----|----------|
 | `id` | number | ID задачи |
-| `performerId` | number | ID исполнителя (0 = без исполнителя) |
-| `statusId` | number | Статус (1=New, 2=Develop, 4=Code Review, 6=QA, 8=Done) |
+| `performerId` | number | ID исполнителя (0 = без исполнителя; в tool параметр опционален — если не передан, текущий исполнитель сохраняется) |
+| `statusId` | number | Статус (1=New, 2=Develop, 4=Code Review, 6=QA, 8=Done, 9=Canceled, 10=Closed) |
 
-Возвращает массив с одним обновлённым DTO задачи.
+Возвращает массив с одним обновлённым DTO задачи (tool дочитывает задачу через GET и возвращает полный снимок с именами).
+
+Tool `tracker_transfer_task` принимает статусы: New, Develop, Code Review, QA, Done, Closed, Canceled.
 
 ## Эндпоинт: списание времени
 
@@ -228,7 +234,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { ApiClient } from "../../client/api-client.js";
 import { registerResourceWithTool } from "../resource-tool-factory.js";
 
-export async function fetchMyData(client: ApiClient): Promise<MyDataItem[]> {
+export async function fetchMyData(
+  client: ApiClient,
+  args: Record<string, unknown> = {},
+): Promise<MyDataItem[]> {
   const response = (await client.get("/api/v1/my-data")) as
     | MyDataItem[]
     | { data?: MyDataItem[] };
@@ -244,6 +253,8 @@ export function registerMyDataResource(server: McpServer, client: ApiClient): vo
   registerResourceWithTool(server, client, {
     name: "my-data",
     uri: "tracker://my/data",
+    // toolSchema: { query: z.string().optional() } — параметры tool (опционально)
+    // toolDescription: "..." — описание tool (опционально)
     fetcher: fetchMyData,
   });
 }

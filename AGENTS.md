@@ -90,13 +90,13 @@ mcp-learning/
 | Tool | Источник | Описание |
 |------|----------|----------|
 | `tracker_get_tasks_my` | resource factory | Мои задачи по колонкам доски |
-| `tracker_get_projects` | resource factory | Список всех проектов |
-| `tracker_get_team_members` | resource factory | Участники команды |
-| `tracker_create_task` | standalone tool | Создание задачи |
+| `tracker_get_projects` | resource factory | Список всех проектов (фильтр `query`) |
+| `tracker_get_team_members` | resource factory | Участники команды (фильтр `query` по ФИО/логину) |
+| `tracker_create_task` | standalone tool | Создание задачи (полный снимок с именами) |
 | `tracker_get_current_user` | standalone tool | Информация о текущем залогиненном пользователе |
-| `tracker_get_task` | standalone tool | Детальная информация о задаче |
+| `tracker_get_task` | standalone tool | Детальная информация о задаче (нужен projectId) |
 | `tracker_get_timesheets_my` | standalone tool | Отчёты по времени за период |
-| `tracker_transfer_task` | standalone tool | Перевод задачи в новый статус |
+| `tracker_transfer_task` | standalone tool | Смена статуса (вкл. Closed/Canceled) и/или исполнителя |
 | `tracker_log_time` | standalone tool | Списание времени на задачу |
 | `get_current_time` | standalone tool | Текущая дата и время сервера |
 

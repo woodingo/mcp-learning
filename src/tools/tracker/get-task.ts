@@ -11,8 +11,14 @@ export function registerGetTaskTool(
     "tracker_get_task",
     "Получить детальную информацию о задаче. В списке моих задач возвращаются не все задачи, над которыми я работаю — некоторые могут быть назначены на других исполнителей. Также этот инструмент полезен для получения информации о родительской задаче.",
     {
-      taskId: z.number().describe("ID задачи"),
-      projectId: z.number().describe("ID проекта (из URL задачи или из ресурса tracker://projects)"),
+      taskId: z
+        .number()
+        .describe("ID задачи (число из URL задачи, напр. .../tasks/106481)"),
+      projectId: z
+        .number()
+        .describe(
+          "ID проекта — обязателен: у API трекера нет получения задачи только по taskId (эндпоинт GET /project/{projectId}/task/{taskId}). Берётся из URL задачи или из tracker_get_projects",
+        ),
     },
     async ({ taskId, projectId }) => {
       const result = (await client.get(

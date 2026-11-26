@@ -1,7 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { ApiClient } from "../../client/api-client.js";
-import { toTaskOutput, type RawTask } from "../../resources/tracker/task-dto.js";
+import {
+  fetchFullTaskOutput,
+  toTaskOutput,
+  type RawTask,
+} from "../../resources/tracker/task-dto.js";
 
 const INVERSE_STATUS_MAP: Record<string, number> = {
   New: 1,
@@ -9,6 +13,8 @@ const INVERSE_STATUS_MAP: Record<string, number> = {
   "Code Review": 4,
   QA: 6,
   Done: 8,
+  Closed: 10,
+  Canceled: 9,
 };
 
 export function registerTransferTaskTool(
@@ -23,21 +29,51 @@ export function registerTransferTaskTool(
       taskId: z.number().describe("ID задачи"),
       performerId: z
         .number()
-        .describe("ID нового исполнителя (0 = без исполнителя)"),
+        .optional()
+        .describe(
+          "ID нового исполнителя (0 = убрать исполнителя). Не указывайте — чтобы оставить текущего исполнителя без изменений",
+        ),
       status: z
-        .enum(["New", "Develop", "Code Review", "QA", "Done"])
+        .enum([
+          "New",
+          "Develop",
+          "Code Review",
+          "QA",
+          "Done",
+          "Closed",
+          "Canceled",
+        ])
         .describe("Новый статус задачи"),
     },
     async ({ projectId, taskId, performerId, status }) => {
       const statusId = INVERSE_STATUS_MAP[status];
 
+      const body: Record<string, unknown> = { id: taskId, statusId };
+      if (performerId !== undefined) {
+        body.performerId = performerId;
+      } else {
+        // Пропущенный performerId трекер трактует как сброс исполнителя,
+        // поэтому, чтобы просто сменить статус, подставляем текущего.
+        const current = (await client.get(
+          `/api/v1/project/${projectId}/task/${taskId}`,
+        )) as RawTask;
+        const rawCurrent = (
+          Array.isArray(current) ? current[0] : current
+        ) as RawTask;
+        body.performerId = rawCurrent?.performer?.id ?? rawCurrent?.performerId ?? 0;
+      }
+
       const result = await client.put(
         `/api/v1/project/${projectId}/task/${taskId}`,
-        { id: taskId, performerId, statusId },
+        body,
       );
 
       const raw = (Array.isArray(result) ? result[0] : result) as RawTask;
-      const output = toTaskOutput(raw);
+      // Ответ PUT не содержит вложенных performer/author/project —
+      // дочитываем задачу, чтобы вернуть полный снимок с именами.
+      const output = raw?.id
+        ? await fetchFullTaskOutput(client, projectId, raw.id, raw)
+        : toTaskOutput(raw, projectId);
 
       return {
         content: [
